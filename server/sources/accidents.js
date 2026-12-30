@@ -114,9 +114,8 @@ async function load() {
     bySex: tally(rows, 'sex'),
     byMonth: Object.entries(byMonth).map(([month, count]) => ({ month, count })),
     medianAge: ages.length ? ages.sort((a, b) => a - b)[Math.floor(ages.length / 2)] : null,
-    points: rows
-      .filter((r) => pick(r, 'lat') && pick(r, 'lng'))
-      .map((r) => ({ lat: Number(pick(r, 'lat')), lng: Number(pick(r, 'lng')), vehicle: pick(r, 'vehicle'), date: pick(r, 'date') })),
+    // Only how many have coordinates: a place together with a date could point at one person
+    located: rows.filter((r) => pick(r, 'lat') && pick(r, 'lng')).length,
   }
 }
 

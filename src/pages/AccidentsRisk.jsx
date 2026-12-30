@@ -167,7 +167,7 @@ export default function AccidentsRisk() {
                     <span className="badge badge-yellow">ข้อมูลตัวอย่าง</span>
                   </div>
                   <p className="text-xs text-muted mb-md">
-                    ข้อมูลเปิดของกรมควบคุมโรคมีพิกัดเพียงบางราย{live ? ` (${d.points.length} จาก ${d.total} ราย)` : ''} จึงยังจัดกลุ่มจุดเสี่ยงจริงไม่ได้
+                    ข้อมูลเปิดของกรมควบคุมโรคมีพิกัดเพียงบางราย{live ? ` (${d.located} จาก ${d.total} ราย)` : ''} จึงยังจัดกลุ่มจุดเสี่ยงจริงไม่ได้
                   </p>
                   <div className="blackspot-item">
                     <div className="blackspot-rank">1</div>
