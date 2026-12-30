@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Bell, Circle, CheckCircle2, AlertTriangle, Droplets, Car } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import SimulatedBadge from '../components/SimulatedBadge'
 import { ALERTS, useReadAlertIds, useUnreadCount, markAlertRead, markAllAlertsRead } from '../data/alerts'
 import './Alerts.css'
 
@@ -39,7 +41,7 @@ export default function Alerts() {
       <div className="page-header">
         <div className="page-header-left">
           <h1>การแจ้งเตือน</h1>
-          <p>การแจ้งเตือนจราจร น้ำท่วม อุบัติเหตุ แบบเรียลไทม์</p>
+          <p>ตัวอย่างการแจ้งเตือนจราจร น้ำท่วม และอุบัติเหตุ</p>
         </div>
         <div className="page-header-right">
           {unreadCount > 0 && <span className="badge badge-red">{unreadCount} ใหม่</span>}
@@ -55,6 +57,14 @@ export default function Alerts() {
       </div>
 
       <div className="page-body p-xl">
+        <div className="callout mb-base">
+          <SimulatedBadge />
+          <span>
+            เหตุการณ์ในหน้านี้สมมติขึ้นทั้งหมด ไม่ได้เกิดขึ้นจริง ดูว่าข้อมูลชุดไหนเป็นของจริงได้ที่{' '}
+            <Link to="/explore">สำรวจข้อมูล</Link>
+          </span>
+        </div>
+
         <div className="alerts-filter">
           {FILTERS.map((f) => (
             <button
@@ -83,6 +93,7 @@ export default function Alerts() {
                 <div className="alert-content">
                   <div className="flex items-center gap-sm">
                     <span className="fw-medium">{alert.title}</span>
+                    <SimulatedBadge small />
                     <span className={`badge ${getSeverityBadge(alert.severity)}`}>
                       {alert.severity === 'danger' ? 'ด่วน' : alert.severity === 'warning' ? 'เตือน' : 'ข้อมูล'}
                     </span>

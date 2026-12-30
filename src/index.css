@@ -525,25 +525,6 @@ input:focus, select:focus, textarea:focus {
   margin-left: auto;
 }
 
-.topnav-live {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-  margin-right: var(--space-sm);
-}
-
-.topnav-live .live-dot,
-.sidebar-footer .live-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent-green);
-  box-shadow: 0 0 0 3px rgba(159, 230, 184, 0.15);
-  animation: live-pulse 2.4s ease-in-out infinite;
-}
-
 .topnav-bell {
   position: relative;
   color: var(--text-secondary);
@@ -1907,8 +1888,7 @@ input:focus, select:focus, textarea:focus {
     padding: 0 var(--space-base);
   }
 
-  .topnav-groups,
-  .topnav-live {
+  .topnav-groups {
     display: none;
   }
 

@@ -32,7 +32,7 @@ function buildContext(cameras, reports) {
       lat: Number(r.lat.toFixed(4)),
       lng: Number(r.lng.toFixed(4)),
     })),
-    alerts: ALERTS.map(({ title, description, time, severity }) => ({ title, description, time, severity })),
+    alerts: { simulated: true, items: ALERTS.map(({ title, description, time, severity }) => ({ title, description, time, severity })) },
     traffic_overview: { simulated: true, score: TRAFFIC_SCORE.score, label: TRAFFIC_SCORE.label, red_percent: TRAFFIC_SCORE.redPercent },
     roads: { simulated: true, items: ROAD_DATA.map(({ name, score, status }) => ({ name, score, status })) },
   }
@@ -247,7 +247,7 @@ export default function AskAI() {
             </button>
           )}
         </div>
-        <p className="ask-disclaimer">AI อาจตอบผิดได้ ข้อมูลภาพรวมจราจรและรายถนนในแอปยังเป็นข้อมูลจำลอง</p>
+        <p className="ask-disclaimer">AI อาจตอบผิดได้ ข้อมูลภาพรวมจราจร รายถนน และการแจ้งเตือนในแอปยังเป็นข้อมูลจำลอง</p>
       </form>
     </div>
   )

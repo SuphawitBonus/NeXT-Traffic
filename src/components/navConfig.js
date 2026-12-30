@@ -17,7 +17,7 @@ export const NAV_SECTIONS = [
     key: 'overview',
     label: 'ภาพรวม',
     items: [
-      { icon: LayoutDashboard, label: 'ภาพรวมจราจร', desc: 'ภาพรวมจราจรทั้งเมืองแบบสด', path: '/dashboard' },
+      { icon: LayoutDashboard, label: 'ภาพรวมจราจร', desc: 'ตัวอย่างภาพรวมทั้งเมือง (ข้อมูลจำลอง)', path: '/dashboard' },
       { icon: Map, label: 'แผนที่จราจร', desc: 'แผนที่จราจร กล้อง และจุดน้ำท่วม', path: '/map' },
       { icon: Compass, label: 'สำรวจข้อมูล', desc: 'เริ่มจากคำถาม ดูว่าข้อมูลไหนตอบได้', path: '/explore' },
     ],
@@ -36,7 +36,7 @@ export const NAV_SECTIONS = [
     items: [
       { icon: Droplets, label: 'พยากรณ์น้ำ', desc: 'ระดับน้ำและถนนน้ำท่วม', path: '/water-forecast' },
       { icon: AlertTriangle, label: 'อุบัติเหตุและจุดเสี่ยง', desc: 'สถิติอุบัติเหตุ Black Spot และมาตรการ', path: '/accidents' },
-      { icon: Bell, label: 'การแจ้งเตือน', desc: 'การแจ้งเตือนล่าสุด', path: '/alerts' },
+      { icon: Bell, label: 'การแจ้งเตือน', desc: 'ตัวอย่างการแจ้งเตือน (ข้อมูลจำลอง)', path: '/alerts' },
     ],
   },
   {

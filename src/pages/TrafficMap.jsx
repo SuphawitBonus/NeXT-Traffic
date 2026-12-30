@@ -7,6 +7,7 @@ import { Navigation, Camera, Droplets, AlertTriangle, TrainFront, ChevronLeft, C
 import LiveVideo from '../components/LiveVideo'
 import FavoriteButton from '../components/FavoriteButton'
 import ShareLinkButton from '../components/ShareLinkButton'
+import SimulatedBadge from '../components/SimulatedBadge'
 import { reportPinIcon } from '../components/PinPicker'
 import { useFloodReports, levelOf, passabilityOf, timeAgo, SEVERITY_COLOR } from '../data/floodReports'
 import { fetchBangkokCameras } from '../data/cameras'
@@ -151,7 +152,7 @@ export default function TrafficMap() {
         <div className="page-header-left">
           <h1>แผนที่จราจร</h1>
           <p>
-            เส้นสีบอกการระบายรถแบบสด จิ้มหมุดกล้องเพื่อเปิดภาพสด
+            จิ้มหมุดกล้องเพื่อเปิดภาพสด วงสีจราจรและจุดเฝ้าระวังน้ำยังเป็นข้อมูลจำลอง
             เปิด/ปิดชั้นข้อมูลได้ที่แผงซ้าย
           </p>
         </div>
@@ -186,7 +187,7 @@ export default function TrafficMap() {
                 </div>
               </div>
               <p className="text-xs text-muted mt-sm">
-                เส้นจราจร หมุดกล้อง อุบัติเหตุ และรถไฟฟ้า
+                วงสีจราจร หมุดกล้อง อุบัติเหตุ และรถไฟฟ้า
               </p>
             </div>
 
@@ -200,8 +201,8 @@ export default function TrafficMap() {
                 />
                 <div className="flex-1">
                   <div className="toggle-title flex items-center gap-sm">
-                    เส้นจราจร
-                    <span className="badge badge-yellow badge-sm">สด 00:30</span>
+                    วงสีจราจร
+                    <SimulatedBadge small />
                   </div>
                   <div className="map-legend-inline">
                     <span className="legend-item">
@@ -223,7 +224,7 @@ export default function TrafficMap() {
 
             {/* Traffic Score */}
             <div className="map-traffic-summary">
-              ทั้งเมืองระบายได้{' '}
+              ตัวอย่าง: ทั้งเมืองระบายได้{' '}
               <strong>{TRAFFIC_SCORE.score}</strong>/{TRAFFIC_SCORE.max}{' '}
               · แดง {TRAFFIC_SCORE.redPercent}%
             </div>
@@ -272,14 +273,12 @@ export default function TrafficMap() {
                   <Droplets size={16} strokeWidth={1.6} />
                 </div>
                 <div className="flex-1">
-                  <div className="toggle-title">
-                    กล้องจุดเฝ้าระวังน้ำท่วม
-                    <span className="badge badge-orange badge-sm" style={{ marginLeft: 6 }}>
-                      {FLOOD_POINTS.length} จุด
-                    </span>
+                  <div className="toggle-title flex items-center gap-sm flex-wrap">
+                    จุดเฝ้าระวังน้ำ
+                    <SimulatedBadge small />
                   </div>
                   <div className="toggle-desc">
-                    อยู่ใกล้สถานีวัดน้ำแม่น้ำ/คลองที่น้ำสูงหรือเสี่ยงล้นตลิ่ง
+                    จุดตัวอย่าง {FLOOD_POINTS.length} จุด · ระดับน้ำจริงอยู่ที่หน้า <Link to="/water-forecast">พยากรณ์น้ำ</Link>
                   </div>
                 </div>
               </label>
@@ -329,7 +328,7 @@ export default function TrafficMap() {
                     อุบัติเหตุ / กีดขวางทาง
                   </div>
                   <div className="toggle-desc">
-                    จุดเกิดอุบัติเหตุหรือชนที่ดขวาง (ตรวจพบโดย AI / รายงานสด)
+                    ยังไม่มีแหล่งข้อมูล เปิดแล้วจะยังไม่มีหมุดแสดง
                   </div>
                 </div>
               </label>
@@ -387,10 +386,9 @@ export default function TrafficMap() {
               className="dark-tiles"
             />
 
-            {/* Traffic overlay (Longdo-like simulation with colored circles on roads) */}
+            {/* Simulated traffic levels, drawn as coloured circles */}
             {showTraffic && (
               <>
-                {/* Simulated traffic segments as colored polyline markers */}
                 {CCTV_CAMERAS.map((cam) => {
                   const color = LEVEL_COLORS[cam.trafficLevel]
                   return (
@@ -405,7 +403,9 @@ export default function TrafficMap() {
                         weight: 2,
                         opacity: 0.4,
                       }}
-                    />
+                    >
+                      <Tooltip direction="top" className="map-tooltip">ข้อมูลจำลอง · {cam.name}</Tooltip>
+                    </CircleMarker>
                   )
                 })}
               </>
@@ -525,13 +525,14 @@ export default function TrafficMap() {
                   key={`flood-${fp.id}`}
                   position={[fp.lat, fp.lng]}
                   icon={getFloodIcon(fp.level)}
-                  eventHandlers={{ add: labelMarker(`จุดเฝ้าระวังน้ำ ${fp.name} ${fp.level}`) }}
+                  eventHandlers={{ add: labelMarker(`จุดเฝ้าระวังน้ำ (ข้อมูลจำลอง) ${fp.name} ${fp.level}`) }}
                 >
                   <Popup>
                     <div className="popup-content">
                       <div className="popup-header">
                         <Droplets size={16} />
                         <strong>{fp.name}</strong>
+                        <SimulatedBadge small />
                       </div>
                       <div className="popup-body">
                         <div className="popup-stat">

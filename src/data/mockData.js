@@ -265,18 +265,11 @@ export const FLOOD_POINTS = [
 ]
 
 // Traffic data by time of day (for charts)
-export const TRAFFIC_HOURLY = Array.from({ length: 24 }, (_, i) => {
-  const hour = i
-  let score
-  if (hour >= 7 && hour <= 9) score = 35 + Math.random() * 20
-  else if (hour >= 16 && hour <= 19) score = 30 + Math.random() * 25
-  else if (hour >= 0 && hour <= 5) score = 85 + Math.random() * 10
-  else score = 55 + Math.random() * 20
-  return {
-    hour: `${hour.toString().padStart(2, '0')}:00`,
-    score: Math.round(score),
-  }
-})
+// Fixed on purpose: a chart that changes on every load would look like a live feed
+export const TRAFFIC_HOURLY = [
+  88, 91, 94, 93, 90, 86, 70, 48, 38, 45, 60, 66,
+  62, 64, 67, 58, 46, 36, 33, 44, 58, 67, 72, 74,
+].map((score, hour) => ({ hour: `${String(hour).padStart(2, '0')}:00`, score }))
 
 // Accident data
 export const ACCIDENT_STATS = {
@@ -309,9 +302,6 @@ export const WATER_STATIONS = {
   totalSensors: 107,
   canalHigh: { count: 32, total: 274 },
 }
-
-// Online users
-export const ONLINE_USERS = 12
 
 // BTS/MRT stations for map overlay
 export const RAIL_STATIONS = [

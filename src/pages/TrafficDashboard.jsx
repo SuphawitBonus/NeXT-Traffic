@@ -1,7 +1,6 @@
 import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  RefreshCw,
   ArrowUpRight,
   ArrowRight,
   Car,
@@ -16,12 +15,12 @@ import {
   ResponsiveContainer,
 } from 'recharts'
 import CityConstellation from '../components/CityConstellation'
+import SimulatedBadge from '../components/SimulatedBadge'
 import { useTheme } from '../lib/theme'
 import {
   TRAFFIC_SCORE,
   DASHBOARD_STATS,
   TRAFFIC_HOURLY,
-  ONLINE_USERS,
   CCTV_CAMERAS,
   RAIL_STATIONS,
   FLOOD_POINTS,
@@ -32,8 +31,8 @@ import './TrafficDashboard.css'
 const TABS = [
   { key: 'overview', label: 'ภาพรวมจราจร' },
   { key: 'by-road', label: 'วิเคราะห์รายถนน' },
-  { key: 'incidents', label: 'เหตุการณ์สด', count: 4 },
-  { key: 'reports', label: 'รายงานสดจากศูนย์' },
+  { key: 'incidents', label: 'ตัวอย่างเหตุการณ์', count: 4 },
+  { key: 'reports', label: 'ตัวอย่างรายงานจากศูนย์' },
 ]
 
 const STAT_ICONS = {
@@ -142,19 +141,6 @@ function CustomTooltip({ active, payload, label }) {
 
 export default function TrafficDashboard() {
   const [activeTab, setActiveTab] = useState('overview')
-  const [refreshing, setRefreshing] = useState(false)
-
-  const now = new Date().toLocaleString('th-TH', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-
-  function handleRefresh() {
-    setRefreshing(true)
-    setTimeout(() => setRefreshing(false), 1200)
-  }
 
   const chartData = useMemo(() => TRAFFIC_HOURLY, [])
   const { theme } = useTheme()
@@ -166,11 +152,11 @@ export default function TrafficDashboard() {
         <CityConstellation points={HERO_POINTS} />
         <div className="dash-hero-content">
           <div className="dash-hero-meta animate-fadeIn">
-            <span className="badge badge-live">สด · {now}</span>
-            <span className="text-sm text-muted">ผู้ใช้ออนไลน์ {ONLINE_USERS} คน</span>
+            <SimulatedBadge />
+            <span className="text-sm text-muted">ไม่ใช่สภาพจราจรตอนนี้</span>
           </div>
           <h1 className="dash-hero-title animate-fadeInUp">
-            กรุงเทพฯ ตอนนี้
+            ตัวอย่างภาพรวมเมือง
             <br />
             การจราจร<span className="text-gradient">{TRAFFIC_SCORE.label}</span>
           </h1>
@@ -186,10 +172,6 @@ export default function TrafficDashboard() {
             <Link to="/camera-ai" className="btn btn-outline">
               ดูกล้องสด
             </Link>
-            <button className="btn btn-ghost" onClick={handleRefresh}>
-              <RefreshCw size={14} className={refreshing ? 'spin' : ''} />
-              รีเฟรช
-            </button>
           </div>
         </div>
         <div className="dash-hero-legend">
@@ -201,7 +183,16 @@ export default function TrafficDashboard() {
       </section>
 
       <div className="page-body p-xl">
-        <div className="section-eyebrow">ภาพรวมเมือง</div>
+        <div className="callout mb-base">
+          <SimulatedBadge />
+          <span>
+            ตัวเลขและเหตุการณ์ทั้งหน้านี้สมมติขึ้นเพื่อแสดงหน้าตาของระบบ อย่าใช้ตัดสินใจเดินทาง
+            ข้อมูลจริงดูได้ที่ <Link to="/camera-ai">กล้องสด</Link> <Link to="/water-forecast">ระดับน้ำ</Link> และ{' '}
+            <Link to="/accidents">สถิติอุบัติเหตุ</Link>
+          </span>
+        </div>
+
+        <div className="section-eyebrow">ภาพรวมเมือง (ข้อมูลจำลอง)</div>
         <div className="dashboard-stats-grid">
           {DASHBOARD_STATS.map((stat, idx) => {
             const Icon = STAT_ICONS[stat.id] || Car
@@ -262,8 +253,8 @@ export default function TrafficDashboard() {
           <div className="animate-fadeIn dash-overview">
             <div className="card">
               <div className="flex items-center justify-between gap-md flex-wrap">
-                <h3>ภาพรวมการจราจรจากกล้อง CCTV กทม.</h3>
-                <span className="text-xs text-muted">อัปเดต {now}</span>
+                <h3>ภาพรวมการจราจร</h3>
+                <SimulatedBadge />
               </div>
 
               <div className="traffic-gauge">
@@ -303,13 +294,16 @@ export default function TrafficDashboard() {
               </div>
 
               <p className="traffic-note">
-                ไม่มีข้อมูลความเร็วจริง จัดระดับจากสีเส้นจราจร Longdo (แดง/เหลือง/เขียว) แทนช่วงความเร็ว
+                ยังไม่มีแหล่งข้อมูลความเร็วรถ ดัชนีนี้เป็นตัวเลขสมมติ ไม่ได้คำนวณจากกล้องหรือเซนเซอร์
               </p>
             </div>
 
             <div className="card">
-              <h3 className="mb-md">ดัชนีการระบายรถรายชั่วโมง</h3>
-              <p className="text-sm text-muted mb-md">ย้อนหลัง 24 ชั่วโมง · ยิ่งสูงยิ่งคล่องตัว</p>
+              <div className="flex items-center justify-between gap-md flex-wrap mb-md">
+                <h3>ดัชนีการระบายรถรายชั่วโมง</h3>
+                <SimulatedBadge />
+              </div>
+              <p className="text-sm text-muted mb-md">ตัวอย่างหนึ่งวัน · ยิ่งสูงยิ่งคล่องตัว</p>
               <div style={{ width: '100%', height: 280 }}>
                 <ResponsiveContainer>
                   <AreaChart data={chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
@@ -353,7 +347,10 @@ export default function TrafficDashboard() {
         {activeTab === 'by-road' && (
           <div className="animate-fadeIn">
             <div className="card">
-              <h3 className="mb-md">วิเคราะห์สภาพจราจรรายถนน</h3>
+              <div className="flex items-center justify-between gap-md flex-wrap mb-md">
+                <h3>วิเคราะห์สภาพจราจรรายถนน</h3>
+                <SimulatedBadge />
+              </div>
               <div className="road-table">
                 <div className="road-table-header">
                   <span>ถนน</span>
@@ -394,8 +391,11 @@ export default function TrafficDashboard() {
                 style={{ animationDelay: `${i * 80}ms` }}
               >
                 <div className="flex items-center justify-between mb-md">
-                  <span className={`badge badge-${incident.severity === 'danger' ? 'red' : incident.severity === 'warning' ? 'orange' : 'blue'}`}>
-                    {incident.type}
+                  <span className="flex items-center gap-sm">
+                    <span className={`badge badge-${incident.severity === 'danger' ? 'red' : incident.severity === 'warning' ? 'orange' : 'blue'}`}>
+                      {incident.type}
+                    </span>
+                    <SimulatedBadge />
                   </span>
                   <span className="text-xs text-muted">{incident.time}</span>
                 </div>
@@ -409,7 +409,11 @@ export default function TrafficDashboard() {
         {activeTab === 'reports' && (
           <div className="animate-fadeIn">
             <div className="card">
-              <h3 className="mb-md">รายงานสดจากศูนย์ควบคุมจราจร กทม.</h3>
+              <div className="flex items-center justify-between gap-md flex-wrap mb-md">
+                <h3>ตัวอย่างรายงานจากศูนย์ควบคุมจราจร</h3>
+                <SimulatedBadge />
+              </div>
+              <p className="text-sm text-muted mb-md">ข้อความสมมติ ไม่ได้มาจาก กทม. หรือหน่วยงานใด</p>
               <ol className="reports-list">
                 {REPORTS.map((report, i) => (
                   <li key={i} className="report-item animate-fadeInUp" style={{ animationDelay: `${i * 60}ms` }}>

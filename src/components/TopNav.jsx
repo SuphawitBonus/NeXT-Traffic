@@ -106,10 +106,6 @@ export default function TopNav({ onOpenDrawer }) {
       </nav>
 
       <div className="topnav-right">
-        <span className="topnav-live">
-          <span className="live-dot" />
-          ข้อมูลสด
-        </span>
         <button
           type="button"
           className="btn btn-ghost btn-icon topnav-theme"
@@ -122,8 +118,8 @@ export default function TopNav({ onOpenDrawer }) {
         <Link
           to="/alerts"
           className="btn btn-ghost btn-icon topnav-bell"
-          aria-label={unread > 0 ? `การแจ้งเตือน (${unread} ยังไม่อ่าน)` : 'การแจ้งเตือน'}
-          title={unread > 0 ? `${unread} การแจ้งเตือนใหม่` : 'ไม่มีการแจ้งเตือนใหม่'}
+          aria-label={unread > 0 ? `การแจ้งเตือนตัวอย่าง (${unread} ยังไม่อ่าน)` : 'การแจ้งเตือนตัวอย่าง'}
+          title="การแจ้งเตือน (ข้อมูลจำลอง)"
         >
           <Bell size={18} strokeWidth={1.6} />
           {unread > 0 && <span className="topnav-bell-count">{unread}</span>}

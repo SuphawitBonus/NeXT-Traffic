@@ -73,8 +73,7 @@ export default function Sidebar({ open = false, onNavigate }) {
       </nav>
 
       <div className="sidebar-footer">
-        <span className="live-dot" />
-        ข้อมูลสด · กรุงเทพมหานคร
+        กรุงเทพมหานคร · มีทั้งข้อมูลจริงและข้อมูลจำลอง
       </div>
     </aside>
   )
