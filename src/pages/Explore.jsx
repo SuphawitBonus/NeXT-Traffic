@@ -18,11 +18,13 @@ function scrollToId(id) {
   document.getElementById(id)?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
 }
 
-// The two live sources are cheap to ask for: cameras are cached in the
-// browser and /api/water sits behind a 10-minute CDN cache.
+// The live sources are cheap to ask for: cameras are cached in the browser
+// and the /api routes sit behind a 10-15 minute CDN cache.
 function useLiveMetrics() {
   const [cameraCount, setCameraCount] = useState(null)
   const water = useApi('/api/water')
+  const air = useApi('/api/air')
+  const weather = useApi('/api/weather')
 
   useEffect(() => {
     let cancelled = false
@@ -38,6 +40,8 @@ function useLiveMetrics() {
   return {
     cctv: cameraCount != null ? `${cameraCount.toLocaleString()} กล้องเปิดอยู่ตอนนี้` : null,
     water: s ? `${s.total} สถานี · ล้นตลิ่ง ${s.overflow}` : null,
+    pm25: air.data ? `${Math.round(air.data.summary.medianPm25)} µg/m³ · ${air.data.summary.label}` : null,
+    weather: weather.data ? [`${weather.data.temperature}°C`, weather.data.label].filter(Boolean).join(' ') : null,
   }
 }
 

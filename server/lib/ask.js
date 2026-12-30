@@ -2,6 +2,8 @@
 // and the deployed Vercel function (api/ask.js) so both behave identically.
 import Anthropic from '@anthropic-ai/sdk'
 import { getWater } from '../sources/water.js'
+import { getAir } from '../sources/air.js'
+import { getWeather } from '../sources/weather.js'
 import { peekAccidents } from '../sources/accidents.js'
 
 export const MODEL = 'claude-opus-5'
@@ -29,6 +31,8 @@ export const SYSTEM_PROMPT = `คุณคือผู้ช่วยของ N
 - live_cameras: รายชื่อกล้อง CCTV จราจรสดจาก Longdo (ชื่อ พิกัด หน่วยงาน) — ข้อมูลจริง แต่บอกแค่ว่ากล้องอยู่ที่ไหน ไม่ได้บอกสภาพจราจร
 - flood_reports: รายงานน้ำท่วมที่ผู้ใช้แจ้งผ่านแอป — ข้อมูลจากผู้ใช้ อาจไม่ครบหรือไม่แม่นยำ
 - water_levels: ระดับน้ำแม่น้ำและคลองจริงจาก ThaiWater (สสน.) — percent_of_bank คือระดับน้ำเทียบตลิ่ง 100 ขึ้นไปคือล้นตลิ่ง
+- air_quality: ฝุ่น PM2.5 จริงจากสถานี Air4Thai (กรมควบคุมมลพิษ) เป็นค่าเฉลี่ย 24 ชั่วโมง หน่วย µg/m³
+- weather: อากาศใจกลางกรุงเทพฯ จาก Open-Meteo เป็นค่าประมาณจากแบบจำลอง ไม่ใช่ค่าจากเครื่องวัด
 - road_deaths: สถิติผู้เสียชีวิตจากอุบัติเหตุทางถนนจริงจากกรมควบคุมโรค — ข้อมูลล่าช้าหลายเดือน ให้บอกวันที่ data_through ทุกครั้งที่อ้างอิง
 - traffic_overview, roads และ alerts: ข้อมูลจำลองสำหรับต้นแบบ ไม่ใช่ข้อมูลจริง ห้ามบอกว่าเหตุการณ์ใน alerts เกิดขึ้นจริง
 
@@ -85,10 +89,33 @@ export function parseAskBody(body) {
 }
 
 // Real data the server already holds is added here rather than trusted from the browser
-function serverData() {
-  const water = getWater.peek()
+// In production this function has its own memory, so nothing is cached here until it
+// asks. Wait briefly, then answer without whatever is still missing.
+const SOURCE_WAIT_MS = 2_500
+function soon(get) {
+  const timeout = new Promise((resolve) => setTimeout(() => resolve(get.peek()), SOURCE_WAIT_MS))
+  return Promise.race([get().catch(() => null), timeout])
+}
+
+async function serverData() {
+  const [water, air, weather] = await Promise.all([soon(getWater), soon(getAir), soon(getWeather)])
   const acc = peekAccidents()
   return {
+    air_quality: air && {
+      source: air.source,
+      latest_measurement: air.summary.latestMeasurement,
+      bangkok_median_pm25: air.summary.medianPm25,
+      level: air.summary.label,
+      stations_total: air.summary.total,
+      highest: air.stations.slice(0, 5).map((s) => ({ name: s.name, area: s.area, pm25: s.pm25 })),
+    },
+    weather: weather && {
+      source: weather.source,
+      time: weather.time,
+      temperature_c: weather.temperature,
+      condition: weather.label,
+      rain_mm: weather.rainMm,
+    },
     water_levels: water && {
       source: water.source,
       latest_measurement: water.summary.latestMeasurement,
@@ -117,8 +144,8 @@ function serverData() {
   }
 }
 
-function withContext(messages, context) {
-  const data = JSON.stringify({ ...(context ?? {}), ...serverData() }).slice(0, MAX_CONTEXT_CHARS)
+async function withContext(messages, context) {
+  const data = JSON.stringify({ ...(context ?? {}), ...(await serverData()) }).slice(0, MAX_CONTEXT_CHARS)
   const last = messages.at(-1)
   return [
     ...messages.slice(0, -1),
@@ -167,7 +194,7 @@ export async function runAsk({ messages, context }, { send, signal }) {
         fallbacks: 'default',
         output_config: { effort: 'medium' },
         system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
-        messages: withContext(messages, context),
+        messages: await withContext(messages, context),
       },
       { signal },
     )

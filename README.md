@@ -37,6 +37,8 @@ npm run dev              # Vite dev server (proxy /api ไปที่ 8787)
 | `GET /api/health` | `server/index.js` | `api/health.js` | บอกว่ามี API key หรือยัง |
 | `POST /api/ask` | `server/index.js` | `api/ask.js` | stream คำตอบเป็น SSE ทีละ token |
 | `GET /api/water` | `server/index.js` | `api/water.js` | ระดับน้ำจาก ThaiWater (สสน.) |
+| `GET /api/air` | `server/index.js` | `api/air.js` | ฝุ่น PM2.5 ในกรุงเทพฯ จาก Air4Thai (กรมควบคุมมลพิษ) |
+| `GET /api/weather` | `server/index.js` | `api/weather.js` | อากาศใจกลางกรุงเทพฯ จาก Open-Meteo (ค่าประมาณจากแบบจำลอง) |
 | `GET /api/accidents` | `server/index.js` | `api/accidents.js` | ผู้เสียชีวิตจากอุบัติเหตุทางถนน (RTDDI, กรมควบคุมโรค) |
 
 ตรรกะทั้งหมด (system prompt, การตรวจ input, rate limit, การเรียก Claude, การดึงข้อมูลภายนอก) อยู่ใน `server/lib/` และ `server/sources/` ทั้ง dev และ production import ชุดเดียวกัน จึงไม่มีโค้ดสองชุดที่ต้องแก้ตามกัน
@@ -92,6 +94,8 @@ npm run dev              # Vite dev server (proxy /api ไปที่ 8787)
 
 - กล้อง CCTV — [Longdo Traffic](https://traffic.longdo.com/) / ITIC Foundation
 - ระดับน้ำ — [ThaiWater](https://www.thaiwater.net/) (สสน.)
+- ฝุ่น PM2.5 — [Air4Thai](http://air4thai.pcd.go.th/) (กรมควบคุมมลพิษ)
+- อากาศ — [Open-Meteo](https://open-meteo.com/) สัญญาอนุญาต CC BY 4.0 (API ฟรีสำหรับงานที่ไม่ใช่เชิงพาณิชย์)
 - อุบัติเหตุทางถนน — [data.go.th](https://data.go.th/) ชุดข้อมูล RTDDI (กรมควบคุมโรค)
 
-ทั้งหน้าภาพรวมจราจร วงสีจราจรและจุดเฝ้าระวังน้ำบนแผนที่ และการแจ้งเตือนทั้งหมด ยังเป็น**ข้อมูลจำลอง** สำหรับต้นแบบ ทุกจุดติดป้าย "ข้อมูลจำลอง" ด้วย `src/components/SimulatedBadge.jsx` และบอก AI ไว้ใน system prompt แล้ว
+คะแนนจราจร สภาพรายถนน จำนวนแจ้งน้ำท่วม เหตุการณ์ และรายงานจากศูนย์ในหน้าภาพรวมจราจร วงสีจราจรบนแผนที่ และการแจ้งเตือนทั้งหมด ยังเป็น**ข้อมูลจำลอง** สำหรับต้นแบบ ทุกจุดติดป้าย "ข้อมูลจำลอง" ด้วย `src/components/SimulatedBadge.jsx` และบอก AI ไว้ใน system prompt แล้ว

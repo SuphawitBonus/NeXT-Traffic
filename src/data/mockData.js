@@ -31,24 +31,6 @@ export const DASHBOARD_STATS = [
     detailPath: '/map',
   },
   {
-    id: 'weather',
-    icon: '🌡',
-    title: 'อากาศ กทม.',
-    value: '28°C ฝนตกเบา',
-    valueColor: 'var(--accent-orange)',
-    status: 'ok',
-    detailPath: null,
-  },
-  {
-    id: 'water',
-    icon: '💧',
-    title: 'ฝนและน้ำ',
-    value: 'น้ำท่วมขัง 6 จุด',
-    valueColor: 'var(--accent-red)',
-    status: 'danger',
-    detailPath: '/water-forecast',
-  },
-  {
     id: 'flood-reports',
     icon: '🏠',
     title: 'การแจ้งน้ำท่วม',
@@ -56,15 +38,6 @@ export const DASHBOARD_STATS = [
     valueColor: 'var(--accent-red)',
     status: 'danger',
     detailPath: '/report-flood',
-  },
-  {
-    id: 'pm25',
-    icon: '🌫',
-    title: 'ฝุ่น PM2.5',
-    value: 'อากาศดีมาก',
-    valueColor: 'var(--accent-green)',
-    status: 'ok',
-    detailPath: null,
   },
   {
     id: 'accidents',
@@ -256,7 +229,7 @@ export const ROAD_DATA = [
   { name: 'ถ.ศรีนครินทร์', score: 75, status: 'คล่องตัว', vehicles: 620 },
 ]
 
-// Simulated flood monitoring points
+// Fallback for the water page when /api/water can't be reached (labelled there as sample data)
 export const FLOOD_POINTS = [
   { id: 1, name: 'คลองเปรมประชากร', lat: 13.8120, lng: 100.5230, level: 'ล้น', waterLevel: 2.1 },
   { id: 2, name: 'คลองลาดพร้าว', lat: 13.8000, lng: 100.5800, level: 'เฝ้าระวัง', waterLevel: 1.5 },

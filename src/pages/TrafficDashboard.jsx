@@ -17,13 +17,13 @@ import {
 import CityConstellation from '../components/CityConstellation'
 import SimulatedBadge from '../components/SimulatedBadge'
 import { useTheme } from '../lib/theme'
+import { useApi, formatThaiDate } from '../lib/useApi'
 import {
   TRAFFIC_SCORE,
   DASHBOARD_STATS,
   TRAFFIC_HOURLY,
   CCTV_CAMERAS,
   RAIL_STATIONS,
-  FLOOD_POINTS,
   ROAD_DATA,
 } from '../data/mockData'
 import './TrafficDashboard.css'
@@ -67,7 +67,6 @@ const HERO_POINTS = [
     label: `${c.name} · ${LEVEL_TEXT[c.trafficLevel]}`,
   })),
   ...RAIL_STATIONS.map((s) => ({ lat: s.lat, lng: s.lng, color: '185,215,255', size: 2.2, label: `${s.line} ${s.name}` })),
-  ...FLOOD_POINTS.map((f) => ({ lat: f.lat, lng: f.lng, color: '169,255,245', size: 2, label: `${f.name} · ${f.level}` })),
 ]
 
 const INCIDENTS = [
@@ -139,6 +138,77 @@ function CustomTooltip({ active, payload, label }) {
   return null
 }
 
+function StatCard({ stat, index }) {
+  const Icon = STAT_ICONS[stat.id] || Car
+  const props = {
+    className: `card-stat animate-fadeInUp ${stat.detailPath ? 'stat-link' : ''}`,
+    style: { animationDelay: `${index * 60}ms` },
+  }
+  const content = (
+    <>
+      <div className="stat-header">
+        <div className="stat-icon">
+          <Icon size={16} strokeWidth={1.6} />
+        </div>
+        <div className="stat-status" style={{ color: getStatusColor(stat.status) }} />
+        {stat.detailPath && (
+          <span className="stat-detail-link">
+            <ArrowUpRight size={16} />
+          </span>
+        )}
+      </div>
+      <span className="stat-title">{stat.title}</span>
+      <span className="stat-value">{stat.value}</span>
+      {stat.note && <span className="text-xs text-muted">{stat.note}</span>}
+    </>
+  )
+  return stat.detailPath ? <Link to={stat.detailPath} {...props}>{content}</Link> : <div {...props}>{content}</div>
+}
+
+// A failed source says so; it never falls back to an invented value
+function realStat(api, base, describe) {
+  if (api.data) return { ...base, ...describe(api.data) }
+  return api.status === 'loading'
+    ? { ...base, value: 'กำลังโหลด…' }
+    : { ...base, value: 'ดึงข้อมูลไม่ได้', note: 'ลองเปิดหน้านี้ใหม่อีกครั้ง' }
+}
+
+const AIR_STATUS = { 'very-good': 'ok', good: 'ok', moderate: 'warning', 'unhealthy-start': 'warning', unhealthy: 'danger' }
+
+function RealStats() {
+  const weather = useApi('/api/weather')
+  const air = useApi('/api/air')
+  const water = useApi('/api/water')
+
+  const stats = [
+    realStat(weather, { id: 'weather', title: 'อากาศใจกลางกรุงเทพฯ' }, (d) => ({
+      value: [`${d.temperature}°C`, d.label].filter(Boolean).join(' '),
+      status: d.code >= 95 || d.code === 65 || d.code === 82 ? 'danger' : d.code >= 51 ? 'warning' : 'ok',
+      note: (
+        <>
+          ค่าประมาณจาก <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · {formatThaiDate(d.time, true)}
+        </>
+      ),
+    })),
+    realStat(air, { id: 'pm25', title: 'ฝุ่น PM2.5 เฉลี่ย 24 ชม.' }, ({ summary: s }) => ({
+      value: `${Math.round(s.medianPm25)} µg/m³ ${s.label}`,
+      status: AIR_STATUS[s.level],
+      note: `ค่ากลางของ ${s.total} สถานี Air4Thai · ${formatThaiDate(s.latestMeasurement, true)}`,
+    })),
+    realStat(water, { id: 'water', title: 'แม่น้ำและคลอง กทม. และปริมณฑล', detailPath: '/water-forecast' }, ({ summary: s }) => ({
+      value: s.overflow ? `ล้นตลิ่ง ${s.overflow} สถานี` : 'ไม่มีสถานีล้นตลิ่ง',
+      status: s.overflow ? 'danger' : s.watch ? 'warning' : 'ok',
+      note: `จาก ${s.total} สถานี ThaiWater · ${formatThaiDate(s.latestMeasurement, true)}`,
+    })),
+  ]
+
+  return (
+    <div className="dashboard-stats-grid">
+      {stats.map((stat, i) => <StatCard key={stat.id} stat={stat} index={i} />)}
+    </div>
+  )
+}
+
 export default function TrafficDashboard() {
   const [activeTab, setActiveTab] = useState('overview')
 
@@ -183,55 +253,19 @@ export default function TrafficDashboard() {
       </section>
 
       <div className="page-body p-xl">
-        <div className="callout mb-base">
+        <div className="section-eyebrow">ข้อมูลจริงล่าสุด</div>
+        <RealStats />
+
+        <div className="callout mt-xl mb-base">
           <SimulatedBadge />
           <span>
-            ตัวเลขและเหตุการณ์ทั้งหน้านี้สมมติขึ้นเพื่อแสดงหน้าตาของระบบ อย่าใช้ตัดสินใจเดินทาง
-            ข้อมูลจริงดูได้ที่ <Link to="/camera-ai">กล้องสด</Link> <Link to="/water-forecast">ระดับน้ำ</Link> และ{' '}
-            <Link to="/accidents">สถิติอุบัติเหตุ</Link>
+            ตั้งแต่ตรงนี้ลงไปเป็นตัวเลขและเหตุการณ์สมมติ อย่าใช้ตัดสินใจเดินทาง
+            อยากรู้ว่าถนนเป็นอย่างไรจริง ๆ ให้ดู <Link to="/camera-ai">กล้องสด</Link>
           </span>
         </div>
 
-        <div className="section-eyebrow">ภาพรวมเมือง (ข้อมูลจำลอง)</div>
         <div className="dashboard-stats-grid">
-          {DASHBOARD_STATS.map((stat, idx) => {
-            const Icon = STAT_ICONS[stat.id] || Car
-            const content = (
-              <>
-                <div className="stat-header">
-                  <div className="stat-icon">
-                    <Icon size={16} strokeWidth={1.6} />
-                  </div>
-                  <div className="stat-status" style={{ color: getStatusColor(stat.status) }} />
-                  {stat.detailPath && (
-                    <span className="stat-detail-link">
-                      <ArrowUpRight size={16} />
-                    </span>
-                  )}
-                </div>
-                <span className="stat-title">{stat.title}</span>
-                <span className="stat-value">{stat.value}</span>
-              </>
-            )
-            return stat.detailPath ? (
-              <Link
-                key={stat.id}
-                to={stat.detailPath}
-                className="card-stat stat-link animate-fadeInUp"
-                style={{ animationDelay: `${idx * 60}ms` }}
-              >
-                {content}
-              </Link>
-            ) : (
-              <div
-                key={stat.id}
-                className="card-stat animate-fadeInUp"
-                style={{ animationDelay: `${idx * 60}ms` }}
-              >
-                {content}
-              </div>
-            )
-          })}
+          {DASHBOARD_STATS.map((stat, i) => <StatCard key={stat.id} stat={stat} index={i} />)}
         </div>
 
         <div className="dash-tabs-row">

@@ -16,6 +16,8 @@ import {
 } from './lib/ask.js'
 import { checkRateLimit, clientIp, rateLimitMessage } from './lib/ratelimit.js'
 import { getWater } from './sources/water.js'
+import { getAir } from './sources/air.js'
+import { getWeather } from './sources/weather.js'
 import { getAccidents, getAccidentsOrSnapshot } from './sources/accidents.js'
 
 try {
@@ -26,6 +28,13 @@ try {
 
 const PORT = Number(process.env.API_PORT || 8787)
 const HOST = '127.0.0.1'
+
+const SOURCES = {
+  '/api/water': getWater,
+  '/api/air': getAir,
+  '/api/weather': getWeather,
+  '/api/accidents': getAccidentsOrSnapshot,
+}
 
 function readJson(req) {
   return new Promise((resolve, reject) => {
@@ -101,8 +110,8 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && url.pathname === '/api/ask') {
     return handleAsk(req, res)
   }
-  if (req.method === 'GET' && (url.pathname === '/api/water' || url.pathname === '/api/accidents')) {
-    const get = url.pathname === '/api/water' ? getWater : getAccidentsOrSnapshot
+  if (req.method === 'GET' && Object.hasOwn(SOURCES, url.pathname)) {
+    const get = SOURCES[url.pathname]
     try {
       return sendJson(res, 200, await get())
     } catch (err) {

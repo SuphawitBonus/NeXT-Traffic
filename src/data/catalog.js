@@ -1,4 +1,4 @@
-import { Camera, Eye, Droplets, MapPin, AlertTriangle, FlaskConical, Car, House, Landmark, GraduationCap } from 'lucide-react'
+import { Camera, CloudSun, Eye, Droplets, MapPin, Wind, AlertTriangle, FlaskConical, Car, House, Landmark, GraduationCap } from 'lucide-react'
 
 // What each dataset in the app can and cannot tell you. Keep the "notShows"
 // lines blunt: they are the reason this page exists.
@@ -7,6 +7,7 @@ export const CATEGORIES = [
   { key: 'all', label: 'ทั้งหมด' },
   { key: 'move', label: 'การเดินทาง' },
   { key: 'water', label: 'น้ำ' },
+  { key: 'air', label: 'อากาศ' },
   { key: 'safety', label: 'ความปลอดภัย' },
 ]
 
@@ -73,6 +74,42 @@ export const DATASETS = [
     open: { path: '/water-forecast', label: 'ดูระดับน้ำ' },
   },
   {
+    id: 'pm25',
+    icon: Wind,
+    name: 'ฝุ่น PM2.5',
+    category: 'air',
+    status: 'live',
+    summary: 'ค่าฝุ่น PM2.5 จากสถานีตรวจวัดในกรุงเทพฯ สรุปเป็นค่ากลางของทั้งเมือง',
+    freshness: 'สถานีรายงานรายชั่วโมง เว็บดึงใหม่ทุก 15 นาที',
+    coverage: 'สถานีในกรุงเทพฯ ที่รายงานภายใน 6 ชั่วโมง',
+    shows: ['ค่าเฉลี่ย 24 ชั่วโมงเป็น µg/m³ และระดับตามเกณฑ์กรมควบคุมมลพิษ'],
+    notShows: [
+      'เป็นค่าเฉลี่ย 24 ชั่วโมง ฝุ่นในชั่วโมงนี้อาจสูงหรือต่ำกว่า',
+      'เป็นค่ากลางของทั้งเมือง ย่านของคุณอาจต่างออกไป',
+    ],
+    questions: ['วันนี้ฝุ่นกรุงเทพฯ อยู่ระดับไหน'],
+    source: { label: 'Air4Thai · กรมควบคุมมลพิษ', url: 'http://air4thai.pcd.go.th/' },
+    open: { path: '/dashboard', label: 'ดูภาพรวม' },
+  },
+  {
+    id: 'weather',
+    icon: CloudSun,
+    name: 'อากาศใจกลางกรุงเทพฯ',
+    category: 'air',
+    status: 'live',
+    summary: 'อุณหภูมิและสภาพฝนตอนนี้ ณ จุดเดียวใจกลางเมือง',
+    freshness: 'ดึงใหม่ทุก 15 นาที',
+    coverage: 'จุดเดียว ใจกลางกรุงเทพฯ',
+    shows: ['อุณหภูมิ และมีฝนหรือไม่โดยประมาณ'],
+    notShows: [
+      'เป็นค่าประมาณจากแบบจำลองอากาศ ไม่ใช่ค่าจากเครื่องวัด',
+      'ฝนในกรุงเทพฯ ตกเป็นหย่อม ย่านอื่นอาจไม่เหมือนกัน',
+    ],
+    questions: ['ตอนนี้ใจกลางเมืองฝนตกไหม'],
+    source: { label: 'Open-Meteo (CC BY 4.0)', url: 'https://open-meteo.com/' },
+    open: { path: '/dashboard', label: 'ดูภาพรวม' },
+  },
+  {
     id: 'flood-reports',
     icon: MapPin,
     name: 'จุดน้ำท่วมที่คุณแจ้ง',
@@ -115,7 +152,7 @@ export const DATASETS = [
     name: 'ข้อมูลจำลองสำหรับต้นแบบ',
     category: 'move',
     status: 'mock',
-    summary: 'ทั้งหน้าภาพรวมจราจร (คะแนน อากาศ ฝุ่น เหตุการณ์ รายงานจากศูนย์) วงสีจราจรและจุดเฝ้าระวังน้ำบนแผนที่ และรายการแจ้งเตือน',
+    summary: 'คะแนนจราจร สภาพรายถนน จำนวนแจ้งน้ำท่วม เหตุการณ์ และรายงานจากศูนย์ในหน้าภาพรวม วงสีจราจรบนแผนที่ และรายการแจ้งเตือน',
     freshness: 'ไม่อัปเดต ตัวเลขตายตัว',
     coverage: 'ตัวอย่างเท่านั้น',
     shows: ['หน้าตาของหน้าจอเมื่อเชื่อมแหล่งข้อมูลจริงแล้ว'],

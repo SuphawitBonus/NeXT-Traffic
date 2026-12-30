@@ -11,6 +11,12 @@
     "api/water.js": {
       "maxDuration": 30
     },
+    "api/air.js": {
+      "maxDuration": 30
+    },
+    "api/weather.js": {
+      "maxDuration": 30
+    },
     "api/accidents.js": {
       "maxDuration": 120
     }

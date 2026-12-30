@@ -11,7 +11,8 @@ import SimulatedBadge from '../components/SimulatedBadge'
 import { reportPinIcon } from '../components/PinPicker'
 import { useFloodReports, levelOf, passabilityOf, timeAgo, SEVERITY_COLOR } from '../data/floodReports'
 import { fetchBangkokCameras } from '../data/cameras'
-import { CCTV_CAMERAS, BANGKOK_CENTER, FLOOD_POINTS, TRAFFIC_SCORE } from '../data/mockData'
+import { CCTV_CAMERAS, BANGKOK_CENTER, TRAFFIC_SCORE } from '../data/mockData'
+import { useApi, formatThaiDate } from '../lib/useApi'
 import './TrafficMap.css'
 
 const LEVEL_COLORS = {
@@ -39,9 +40,21 @@ function labelMarker(label) {
   return (e) => e.target.getElement()?.setAttribute('aria-label', label)
 }
 
-function getFloodIcon(level) {
-  const colors = { 'ล้น': '#ff7b6b', 'เฝ้าระวัง': '#f5c26b', 'ปกติ': '#6fd39a' }
-  const color = colors[level] || '#a9d4ff'
+const WATER_STATUS = {
+  overflow: { label: 'ล้นตลิ่ง', badge: 'badge-red', color: '#ff7b6b' },
+  watch: { label: 'เฝ้าระวัง', badge: 'badge-orange', color: '#f5c26b' },
+  normal: { label: 'ปกติ', badge: 'badge-green', color: '#6fd39a' },
+}
+
+// Some stations go hours without reporting; their colour is then no longer "now"
+const STALE_WATER_MS = 6 * 3_600_000
+function isStaleReading(measuredAt) {
+  const t = Date.parse(`${String(measuredAt).replace(' ', 'T')}:00+07:00`)
+  return !(Date.now() - t <= STALE_WATER_MS)
+}
+
+function getWaterIcon(status, stale) {
+  const color = stale ? '#9a9a93' : WATER_STATUS[status].color
 
   return L.divIcon({
     className: 'flood-marker',
@@ -120,6 +133,8 @@ export default function TrafficMap() {
     return `${window.location.origin}/map?${params.toString().replaceAll('%2C', ',')}`
   }
   const floodReports = useFloodReports()
+  const water = useApi('/api/water')
+  const waterStations = (water.data?.stations ?? []).filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lng))
   const [panelOpen, setPanelOpen] = useState(true)
   const [liveCameras, setLiveCameras] = useState([])
   const [camerasStatus, setCamerasStatus] = useState('loading')
@@ -152,7 +167,7 @@ export default function TrafficMap() {
         <div className="page-header-left">
           <h1>แผนที่จราจร</h1>
           <p>
-            จิ้มหมุดกล้องเพื่อเปิดภาพสด วงสีจราจรและจุดเฝ้าระวังน้ำยังเป็นข้อมูลจำลอง
+            จิ้มหมุดกล้องเพื่อเปิดภาพสด ส่วนวงสีจราจรยังเป็นข้อมูลจำลอง
             เปิด/ปิดชั้นข้อมูลได้ที่แผงซ้าย
           </p>
         </div>
@@ -273,12 +288,16 @@ export default function TrafficMap() {
                   <Droplets size={16} strokeWidth={1.6} />
                 </div>
                 <div className="flex-1">
-                  <div className="toggle-title flex items-center gap-sm flex-wrap">
-                    จุดเฝ้าระวังน้ำ
-                    <SimulatedBadge small />
+                  <div className="toggle-title">
+                    ระดับน้ำแม่น้ำและคลอง
+                    <span className="badge badge-blue badge-sm" style={{ marginLeft: 6 }}>
+                      {water.data ? `${waterStations.length} สถานี` : water.status === 'loading' ? '…' : 'โหลดไม่ได้'}
+                    </span>
                   </div>
                   <div className="toggle-desc">
-                    จุดตัวอย่าง {FLOOD_POINTS.length} จุด · ระดับน้ำจริงอยู่ที่หน้า <Link to="/water-forecast">พยากรณ์น้ำ</Link>
+                    {water.data || water.status === 'loading'
+                      ? 'ค่าที่วัดจริงจาก ThaiWater · หมุดสีเทาคือค่าเก่ากว่า 6 ชั่วโมง'
+                      : 'ดึงข้อมูลจาก ThaiWater ไม่สำเร็จ'}
                   </div>
                 </div>
               </label>
@@ -518,38 +537,51 @@ export default function TrafficMap() {
                 )
               })}
 
-            {/* Flood Markers */}
+            {/* River and canal gauges (ThaiWater) */}
             {showFlood &&
-              FLOOD_POINTS.map((fp) => (
-                <Marker
-                  key={`flood-${fp.id}`}
-                  position={[fp.lat, fp.lng]}
-                  icon={getFloodIcon(fp.level)}
-                  eventHandlers={{ add: labelMarker(`จุดเฝ้าระวังน้ำ (ข้อมูลจำลอง) ${fp.name} ${fp.level}`) }}
-                >
-                  <Popup>
-                    <div className="popup-content">
-                      <div className="popup-header">
-                        <Droplets size={16} />
-                        <strong>{fp.name}</strong>
-                        <SimulatedBadge small />
-                      </div>
-                      <div className="popup-body">
-                        <div className="popup-stat">
-                          <span className="popup-stat-label">สถานะ</span>
-                          <span className={`badge ${fp.level === 'ล้น' ? 'badge-red' : fp.level === 'เฝ้าระวัง' ? 'badge-orange' : 'badge-green'}`}>
-                            {fp.level}
-                          </span>
+              waterStations.map((s) => {
+                const status = WATER_STATUS[s.status]
+                const stale = isStaleReading(s.measuredAt)
+                return (
+                  <Marker
+                    key={`water-${s.id}`}
+                    position={[s.lat, s.lng]}
+                    icon={getWaterIcon(s.status, stale)}
+                    eventHandlers={{ add: labelMarker(`สถานีวัดน้ำ ${s.name} ${status.label}${stale ? ' ข้อมูลเก่า' : ''}`) }}
+                  >
+                    <Popup>
+                      <div className="popup-content">
+                        <div className="popup-header">
+                          <Droplets size={16} />
+                          <strong>{s.name}</strong>
                         </div>
-                        <div className="popup-stat">
-                          <span className="popup-stat-label">ระดับน้ำ</span>
-                          <span className="fw-semibold">{fp.waterLevel} ม.</span>
+                        <div className="popup-body">
+                          <div className="popup-stat">
+                            <span className="popup-stat-label">สถานะ</span>
+                            <span className={`badge ${stale ? 'badge-neutral' : status.badge}`}>
+                              {status.label}{stale && ' (ข้อมูลเก่า)'}
+                            </span>
+                          </div>
+                          <div className="popup-stat">
+                            <span className="popup-stat-label">เทียบตลิ่ง</span>
+                            <span className="fw-semibold">{s.pct}%</span>
+                          </div>
+                          {s.river && (
+                            <div className="popup-stat">
+                              <span className="popup-stat-label">ลำน้ำ</span>
+                              <span className="text-sm">{s.river}</span>
+                            </div>
+                          )}
+                          <div className="popup-stat">
+                            <span className="popup-stat-label">วัดเมื่อ</span>
+                            <span className="text-sm">{formatThaiDate(s.measuredAt, true)}</span>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </Popup>
-                </Marker>
-              ))}
+                    </Popup>
+                  </Marker>
+                )
+              })}
           </MapContainer>
         </div>
       </div>
