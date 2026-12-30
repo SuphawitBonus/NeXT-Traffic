@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { lazy, Suspense, useState, useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { MapContainer, TileLayer, Marker, Popup, Tooltip, useMap, CircleMarker } from 'react-leaflet'
 import L from 'leaflet'
@@ -14,6 +14,17 @@ import { fetchBangkokCameras } from '../data/cameras'
 import { CCTV_CAMERAS, BANGKOK_CENTER, TRAFFIC_SCORE } from '../data/mockData'
 import { useApi, formatThaiDate } from '../lib/useApi'
 import './TrafficMap.css'
+
+// A few hundred shapes each, so they are only downloaded when their layer is switched on
+const loadLayer = (load) => lazy(() => load().catch(() => ({ default: LayerFailed })))
+const RailLayer = loadLayer(() => import('../components/RailLayer'))
+const RoadDeathLayer = loadLayer(() => import('../components/RoadDeathLayer'))
+
+function LayerFailed() {
+  return (
+    <div className="map-layer-failed" role="alert">โหลดชั้นข้อมูลนี้ไม่สำเร็จ ลองรีเฟรชหน้า</div>
+  )
+}
 
 const LEVEL_COLORS = {
   heavy: '#ff7b6b',
@@ -66,8 +77,7 @@ function getWaterIcon(status, stale) {
 }
 
 // A view can be opened from a link: /map?layers=cameras,reports&view=13.7563,100.5018,14
-// Only layers that actually draw something are addressable.
-const LINKABLE_LAYERS = ['traffic', 'cameras', 'flood', 'reports']
+const LINKABLE_LAYERS = ['traffic', 'cameras', 'flood', 'reports', 'deaths', 'rail']
 const DEFAULT_LAYERS = ['traffic', 'cameras', 'reports']
 
 function parseLayers(param) {
@@ -115,15 +125,12 @@ export default function TrafficMap() {
   const [showTraffic, setShowTraffic] = useState(initial.layers.includes('traffic'))
   const [showCameras, setShowCameras] = useState(initial.layers.includes('cameras'))
   const [showFlood, setShowFlood] = useState(initial.layers.includes('flood'))
-  const [showIncidents, setShowIncidents] = useState(false)
-  const [showBTS, setShowBTS] = useState(false)
+  const [showDeaths, setShowDeaths] = useState(initial.layers.includes('deaths'))
+  const [showRail, setShowRail] = useState(initial.layers.includes('rail'))
   const [showReports, setShowReports] = useState(initial.layers.includes('reports'))
 
   function shareUrl() {
-    const layers = [showTraffic && 'traffic', showCameras && 'cameras', showFlood && 'flood', showReports && 'reports']
-      .filter(Boolean)
-      .join(',')
-    const params = new URLSearchParams({ layers })
+    const params = new URLSearchParams({ layers: activeLayers.join(',') })
     const map = mapRef.current
     if (map) {
       const c = map.getCenter()
@@ -157,8 +164,14 @@ export default function TrafficMap() {
     }
   }, [])
 
-  // Count active layers
-  const activeLayers = [showTraffic, showCameras].filter(Boolean).length
+  const activeLayers = [
+    showTraffic && 'traffic',
+    showCameras && 'cameras',
+    showFlood && 'flood',
+    showReports && 'reports',
+    showDeaths && 'deaths',
+    showRail && 'rail',
+  ].filter(Boolean)
 
   return (
     <>
@@ -191,7 +204,7 @@ export default function TrafficMap() {
               <div className="map-panel-header">
                 <h3>จราจรและกล้อง</h3>
                 <div className="flex items-center gap-sm">
-                  <span className="badge badge-blue">เปิด {activeLayers}</span>
+                  <span className="badge badge-blue">เปิด {activeLayers.length}</span>
                   <button
                     className="btn btn-ghost btn-icon"
                     onClick={() => setPanelOpen(false)}
@@ -202,7 +215,7 @@ export default function TrafficMap() {
                 </div>
               </div>
               <p className="text-xs text-muted mt-sm">
-                วงสีจราจร หมุดกล้อง อุบัติเหตุ และรถไฟฟ้า
+                วงสีจราจร กล้อง น้ำ ผู้เสียชีวิตบนถนน และรถไฟฟ้า
               </p>
             </div>
 
@@ -331,23 +344,24 @@ export default function TrafficMap() {
               </label>
             </div>
 
-            {/* Incidents Toggle */}
+            {/* Road Deaths Toggle */}
             <div className="map-layer-toggle">
               <label className="custom-checkbox flex-1 flex items-center gap-md">
                 <input
                   type="checkbox"
-                  checked={showIncidents}
-                  onChange={(e) => setShowIncidents(e.target.checked)}
+                  checked={showDeaths}
+                  onChange={(e) => setShowDeaths(e.target.checked)}
                 />
                 <div className="toggle-icon" style={{ background: 'var(--accent-red-dim)', color: 'var(--accent-red)' }}>
                   <AlertTriangle size={16} strokeWidth={1.6} />
                 </div>
                 <div className="flex-1">
                   <div className="toggle-title">
-                    อุบัติเหตุ / กีดขวางทาง
+                    ผู้เสียชีวิตบนถนน (สะสม)
                   </div>
                   <div className="toggle-desc">
-                    ยังไม่มีแหล่งข้อมูล เปิดแล้วจะยังไม่มีหมุดแสดง
+                    กรมควบคุมโรค ปี 2554–มี.ค. 2569 ไม่ใช่เหตุสด · ไม่รวม 4,617 คนที่ไม่มีพิกัด
+                    และพื้นที่ที่มีไม่ถึง 3 คน
                   </div>
                 </div>
               </label>
@@ -358,8 +372,8 @@ export default function TrafficMap() {
               <label className="custom-checkbox flex-1 flex items-center gap-md">
                 <input
                   type="checkbox"
-                  checked={showBTS}
-                  onChange={(e) => setShowBTS(e.target.checked)}
+                  checked={showRail}
+                  onChange={(e) => setShowRail(e.target.checked)}
                 />
                 <div className="toggle-icon" style={{ background: 'rgba(210, 194, 255, 0.1)', color: 'var(--accent-purple)' }}>
                   <TrainFront size={16} strokeWidth={1.6} />
@@ -369,7 +383,7 @@ export default function TrafficMap() {
                     รถไฟฟ้า BTS / MRT
                   </div>
                   <div className="toggle-desc">
-                    BTS, MRT, Airport Rail Link และสายสีแดง จาก OpenStreetMap · คลิกสถานีเพื่อดูชื่อ
+                    BTS, MRT, Airport Rail Link และสายสีแดง จาก OpenStreetMap · ชี้หรือแตะสถานีเพื่อดูชื่อ
                   </div>
                 </div>
               </label>
@@ -429,6 +443,10 @@ export default function TrafficMap() {
                 })}
               </>
             )}
+
+            {/* Real data that does not change by the minute: road deaths per area, and the rail network */}
+            <Suspense fallback={null}>{showDeaths && <RoadDeathLayer />}</Suspense>
+            <Suspense fallback={null}>{showRail && <RailLayer />}</Suspense>
 
             {/* Live CCTV markers (Longdo). Only the open popup mounts a stream. */}
             {showCameras &&
