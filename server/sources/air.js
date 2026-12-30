@@ -1,4 +1,7 @@
-import { fetchJson, cached } from './http.js'
+import https from 'node:https'
+import { rootCertificates } from 'node:tls'
+import { LETS_ENCRYPT_CHAIN } from '../data/lets-encrypt-chain.js'
+import { cached } from './http.js'
 
 const URL = 'https://air4thai.pcd.go.th/services/getNewAQI_JSON.php'
 const MAX_LAG_MS = 6 * 3_600_000 // ignore stations this far behind the newest one
@@ -11,6 +14,38 @@ const BANDS = [
   { max: 75, level: 'unhealthy-start', label: 'เริ่มมีผลต่อสุขภาพ' },
   { max: Infinity, level: 'unhealthy', label: 'มีผลต่อสุขภาพ' },
 ]
+
+// fetch() can't be given extra certificates, so this one source uses node:https
+function requestJson(url, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(
+      url,
+      {
+        ca: [...rootCertificates, ...LETS_ENCRYPT_CHAIN],
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(timeoutMs),
+      },
+      (res) => {
+        if (res.statusCode !== 200) {
+          res.resume()
+          reject(new Error(`HTTP ${res.statusCode}`))
+          return
+        }
+        const chunks = []
+        res.on('data', (chunk) => chunks.push(chunk))
+        res.on('error', reject)
+        res.on('end', () => {
+          try {
+            resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')))
+          } catch (err) {
+            reject(err)
+          }
+        })
+      },
+    )
+    req.on('error', reject)
+  })
+}
 
 const bandOf = (pm25) => BANDS.find((b) => pm25 <= b.max)
 const parseTime = (s) => Date.parse(`${s.replace(' ', 'T')}:00+07:00`)
@@ -59,6 +94,7 @@ export function summarizeAir(data) {
   }
 }
 
-export const getAir = cached(15 * 60_000, async () =>
-  summarizeAir(await fetchJson(URL, { attempts: 2, timeoutMs: 12_000 })),
-)
+export const getAir = cached(15 * 60_000, async () => {
+  const data = await requestJson(URL, 12_000).catch(() => requestJson(URL, 12_000))
+  return summarizeAir(data)
+})
